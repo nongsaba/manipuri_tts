@@ -209,7 +209,7 @@ def _ingest_hf(
         ) from exc
 
     ds = load_dataset(hf_dataset, hf_config, split=hf_split)
-    ds = ds.cast_column(audio_col, Audio(sampling_rate=TARGET_SR, mono=True))
+    ds = ds.cast_column(audio_col, Audio(sampling_rate=TARGET_SR))
 
     valid_rows: list[tuple[str, str, str]] = []
     quarantine_rows: list[tuple[str, str, str]] = []
@@ -226,8 +226,11 @@ def _ingest_hf(
             continue
 
         arr = row[audio_col]["array"]
+        if getattr(arr, "ndim", 1) == 2:
+            # Handle (channels, samples) or (samples, channels)
+            arr = arr.mean(axis=0 if arr.shape[0] <= 2 else 1)
         sr = int(row[audio_col]["sampling_rate"])
-        samples = [max(-32767, min(32767, int(x * 32767.0))) for x in arr]
+        samples = [max(-32767, min(32767, int(float(x) * 32767.0))) for x in arr]
 
         rel_out = f"wavs/{spk}/{clip_id}.wav"
         ok, reason, _ = _process_clip(samples, sr, out_dir / rel_out, min_dur, max_dur)
