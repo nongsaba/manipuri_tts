@@ -146,7 +146,10 @@ def main() -> None:
         datasets=[dataset_config],
     )
 
-    ap = AudioProcessor.init_from_config(config)
+    if hasattr(AudioProcessor, "init_from_config"):
+        ap = AudioProcessor.init_from_config(config)
+    else:
+        ap = AudioProcessor(**config.audio.to_dict())
     tokenizer, config = TTSTokenizer.init_from_config(config)
 
     train_samples, eval_samples = load_tts_samples(
