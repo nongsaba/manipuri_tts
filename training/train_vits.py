@@ -159,11 +159,18 @@ def main() -> None:
             ap = AudioProcessor(**audio_kwargs)
     tokenizer, config = TTSTokenizer.init_from_config(config)
 
-    train_samples, eval_samples = load_tts_samples(
-        dataset_config,
-        eval_split=val_meta.exists(),
-        formatter=meitei_formatter,
-    )
+    try:
+        train_samples, eval_samples = load_tts_samples(
+            config,
+            eval_split=val_meta.exists(),
+            formatter=meitei_formatter,
+        )
+    except TypeError:
+        train_samples, eval_samples = load_tts_samples(
+            dataset_config,
+            eval_split=val_meta.exists(),
+            formatter=meitei_formatter,
+        )
 
     speaker_manager = None
     if use_multi_speaker:
