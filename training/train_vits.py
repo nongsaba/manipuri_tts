@@ -65,9 +65,15 @@ def main() -> None:
         from TTS.tts.datasets import load_tts_samples
         from TTS.tts.models.vits import Vits
         try:
-            from TTS.tts.configs.vits_config import VitsAudioConfig
+            from TTS.tts.models.vits import VitsAudioConfig as AudioConfigCls
         except ImportError:
-            from TTS.tts.models.vits import VitsAudioConfig
+            try:
+                from TTS.tts.configs.vits_config import VitsAudioConfig as AudioConfigCls
+            except ImportError:
+                try:
+                    from TTS.config.shared_configs import BaseAudioConfig as AudioConfigCls
+                except ImportError:
+                    from TTS.tts.configs.shared_configs import BaseAudioConfig as AudioConfigCls
         from TTS.tts.utils.speakers import SpeakerManager
         from TTS.tts.utils.text.tokenizer import TTSTokenizer
         from TTS.utils.audio import AudioProcessor
@@ -96,7 +102,7 @@ def main() -> None:
         language="mni",
     )
 
-    audio_config = VitsAudioConfig(
+    audio_config = AudioConfigCls(
         sample_rate=22050,
         win_length=1024,
         hop_length=256,
