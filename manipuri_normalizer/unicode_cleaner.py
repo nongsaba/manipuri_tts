@@ -28,6 +28,8 @@ _PUNCT_MAP = str.maketrans(
         "\u2018": "",   # Left single quote
         "\u2019": "",   # Right single quote
         '"': "",
+        "'": "",
+        "/": " ",
         ";": ",",
         ":": ",",
     }
