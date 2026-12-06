@@ -149,7 +149,11 @@ def main() -> None:
     if hasattr(AudioProcessor, "init_from_config"):
         ap = AudioProcessor.init_from_config(config)
     else:
-        ap = AudioProcessor(**config.audio.to_dict())
+        import inspect
+
+        valid_params = set(inspect.signature(AudioProcessor.__init__).parameters) - {"self"}
+        audio_kwargs = {k: v for k, v in config.audio.to_dict().items() if k in valid_params}
+        ap = AudioProcessor(**audio_kwargs)
     tokenizer, config = TTSTokenizer.init_from_config(config)
 
     train_samples, eval_samples = load_tts_samples(
