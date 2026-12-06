@@ -19,6 +19,7 @@ def main() -> None:
     args = parser.parse_args()
 
     try:
+        import torch
         from TTS.utils.synthesizer import Synthesizer
     except ImportError as exc:
         raise RuntimeError(
@@ -32,7 +33,7 @@ def main() -> None:
     synthesizer = Synthesizer(
         tts_checkpoint=str(args.model_path),
         tts_config_path=str(args.config_path),
-        use_cuda=True,
+        use_cuda=torch.cuda.is_available(),
     )
     wav = synthesizer.tts(text=res.text, speaker_name=args.speaker)
     synthesizer.save_wav(wav=wav, path=str(args.out_wav))
