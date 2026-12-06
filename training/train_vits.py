@@ -63,7 +63,11 @@ def main() -> None:
         from TTS.tts.configs.shared_configs import BaseDatasetConfig, CharactersConfig
         from TTS.tts.configs.vits_config import VitsConfig
         from TTS.tts.datasets import load_tts_samples
-        from TTS.tts.models.vits import Vits, VitsAudioConfig
+        from TTS.tts.models.vits import Vits
+        try:
+            from TTS.tts.configs.vits_config import VitsAudioConfig
+        except ImportError:
+            from TTS.tts.models.vits import VitsAudioConfig
         from TTS.tts.utils.speakers import SpeakerManager
         from TTS.tts.utils.text.tokenizer import TTSTokenizer
         from TTS.utils.audio import AudioProcessor
