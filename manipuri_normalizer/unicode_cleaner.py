@@ -37,6 +37,7 @@ _PUNCT_MAP = str.maketrans(
 
 _MULTISPACE_RE = re.compile(r"\s+")
 _SPACE_BEFORE_PUNCT_RE = re.compile(r"\s+([.,?!])")
+_SPACE_AFTER_PUNCT_RE = re.compile(r"([.,?!])([^\s.,?!])")
 
 
 def _sort_combining_marks(match: re.Match[str]) -> str:
@@ -57,5 +58,6 @@ def clean_unicode(text: str, normalize_punct: bool = True) -> str:
     if normalize_punct:
         text = text.translate(_PUNCT_MAP)
         text = _SPACE_BEFORE_PUNCT_RE.sub(r"\1", text)
+        text = _SPACE_AFTER_PUNCT_RE.sub(r"\1 \2", text)
     text = _MULTISPACE_RE.sub(" ", text).strip()
     return text

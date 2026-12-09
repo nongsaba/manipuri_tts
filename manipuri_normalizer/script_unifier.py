@@ -167,6 +167,20 @@ _ROMAN_VOWELS_DEP = [
 ]
 
 
+# Consonants that legitimately form true onset clusters with Apun Iyek (e.g., প্র, ক্র, দ্র, প্ব)
+_BN_CLUSTER_SECOND = frozenset({"র", "ৱ", "য", "\u09df"})
+# Word-final bare consonants (without hasant) that are closed Lonsum codas in Manipuri
+_BN_WORD_FINAL_LONSUM = {
+    "ক": "ꯛ",
+    "ঙ": "ꯡ",
+    "ত": "ꯠ",
+    "ল": "ꯜ",
+    "প": "ꯞ",
+    "ম": "ꯝ",
+}
+_BN_OPEN_FINAL_EXCEPTIONS = frozenset({"অম"})
+
+
 def bengali_to_meitei(text: str) -> str:
     """Convert Bengali-script Manipuri text into Meitei Mayek."""
     text = text.translate(_BN_DIGITS)
@@ -204,13 +218,30 @@ def bengali_to_meitei(text: str) -> str:
             elif ch in _BN_CONSONANTS:
                 # Check for hasant (virama) after consonant
                 if i + 1 < n and word[i + 1] == _BN_HASANT:
-                    # End of word or followed by non-consonant -> Lonsum if available
-                    if i + 2 >= n or word[i + 2] not in _BN_CONSONANTS:
-                        out.append(_BN_TO_LONSUM.get(ch, _BN_CONSONANTS[ch]))
-                    else:
-                        # Conjunct cluster -> base consonant + Apun Iyek
+                    next_c = word[i + 2] if i + 2 < n else ""
+                    if ch == "\u09df":
+                        # Syllable-final য়্ (e.g. হায়্দুনা -> ꯍꯥꯏꯗꯨꯅꯥ)
+                        out.append("ꯏ")
+                    elif next_c in _BN_CLUSTER_SECOND:
+                        # True onset cluster (e.g. খিদ্রে -> ꯈꯤꯗ꯭ꯔꯦ, মৌপ্বানা -> ꯃꯧꯄ꯭ꯋꯥꯅꯥ)
                         out.append(_BN_CONSONANTS[ch] + "꯭")
+                    elif ch in _BN_TO_LONSUM:
+                        # Syllable-closing coda (e.g. যাম্না -> ꯌꯥꯝꯅꯥ, পাংথোক্পা -> ꯄꯥꯡꯊꯣꯛꯄꯥ)
+                        out.append(_BN_TO_LONSUM[ch])
+                    elif next_c in _BN_CONSONANTS:
+                        out.append(_BN_CONSONANTS[ch] + "꯭")
+                    else:
+                        out.append(_BN_CONSONANTS[ch])
                     i += 2
+                elif (
+                    i == n - 1
+                    and n >= 2
+                    and ch in _BN_WORD_FINAL_LONSUM
+                    and word not in _BN_OPEN_FINAL_EXCEPTIONS
+                ):
+                    # Word-final bare Manipuri coda without explicit hasant (e.g. মসম -> ꯃꯁꯝ)
+                    out.append(_BN_WORD_FINAL_LONSUM[ch])
+                    i += 1
                 else:
                     out.append(_BN_CONSONANTS[ch])
                     i += 1

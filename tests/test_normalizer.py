@@ -50,6 +50,27 @@ def test_bengali_to_meitei_unifier():
     assert res.is_valid
     assert converted == "ꯃꯤꯇꯩ ꯃꯌꯦꯛ"
 
+    # Real Manipuri Bengali-script patterns: mid-word Lonsum, য়্ -> ꯏ, true clusters preserved
+    assert bengali_to_meitei("য়াম্না") == "ꯌꯥꯝꯅꯥ"
+    assert bengali_to_meitei("পাংথোক্পা ঙম্গনী") == "ꯄꯥꯡꯊꯣꯛꯄꯥ ꯉꯝꯒꯅꯤ"
+    assert bengali_to_meitei("হায়্দুনা") == "ꯍꯥꯏꯗꯨꯅꯥ"
+    assert bengali_to_meitei("য়াখিদ্রে") == "ꯌꯥꯈꯤꯗ꯭ꯔꯦ"
+    assert bengali_to_meitei("মসম") == "ꯃꯁꯝ"
+    assert bengali_to_meitei("অম") == "ꯑꯃ"
+
+
+def test_fix_lonsum_manifests_helper():
+    import sys
+    from pathlib import Path
+
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+    from fix_lonsum_manifests import fix_meitei_lonsum
+
+    assert fix_meitei_lonsum("ꯌꯥꯃ꯭ꯅꯥ ꯍꯔꯥꯑꯣꯖꯔꯦ.") == "ꯌꯥꯝꯅꯥ ꯍꯔꯥꯑꯣꯖꯔꯦ."
+    assert fix_meitei_lonsum("ꯀꯅꯥꯅꯥ ꯄꯥꯉ꯭ꯊꯣꯀ꯭ꯄꯥ ꯉꯃ꯭ꯒꯅꯤ.") == "ꯀꯅꯥꯅꯥ ꯄꯥꯡꯊꯣꯛꯄꯥ ꯉꯝꯒꯅꯤ."
+    assert fix_meitei_lonsum("ꯆꯦꯂ꯭ꯍꯧꯔꯒꯦ ꯍꯥꯌ꯭ꯗꯨꯅꯥ,ꯃꯧꯄ꯭ꯋꯥꯅꯥ ꯌꯥꯈꯤꯗ꯭ꯔꯦ.") == "ꯆꯦꯜꯍꯧꯔꯒꯦ ꯍꯥꯏꯗꯨꯅꯥ, ꯃꯧꯄ꯭ꯋꯥꯅꯥ ꯌꯥꯈꯤꯗ꯭ꯔꯦ."
+    assert fix_meitei_lonsum("ꯃꯍꯩ, ꯖꯨꯃ꯭ꯖꯨꯃ ꯂꯥꯎꯅꯥ.") == "ꯃꯍꯩ, ꯖꯨꯝꯖꯨꯝ ꯂꯥꯎꯅꯥ."
+
 
 def test_romanized_manipuri_mode():
     norm = ManipuriNormalizer(romanized_manipuri=True)
