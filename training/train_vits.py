@@ -114,7 +114,6 @@ def main() -> None:
 
     model_args = VitsArgs(
         use_speaker_embedding=use_multi_speaker,
-        num_speakers=num_speakers if use_multi_speaker else 0,
     )
 
     characters_config = CharactersConfig(
@@ -193,9 +192,11 @@ def main() -> None:
         speaker_manager.set_ids_from_data(train_samples + eval_samples, parse_key="speaker_name")
         speaker_manager.save_ids_to_file(speakers_file)
         config.num_speakers = speaker_manager.num_speakers
-        config.model_args.num_speakers = speaker_manager.num_speakers
         config.speakers_file = speakers_file
-        config.model_args.speakers_file = speakers_file
+        if hasattr(config.model_args, "num_speakers"):
+            config.model_args.num_speakers = speaker_manager.num_speakers
+        if hasattr(config.model_args, "speakers_file"):
+            config.model_args.speakers_file = speakers_file
 
     model = Vits(config, ap, tokenizer, speaker_manager=speaker_manager)
 
