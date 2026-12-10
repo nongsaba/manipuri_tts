@@ -56,6 +56,7 @@ def main() -> None:
     parser.add_argument("--mixed-precision", action="store_true", default=True)
     parser.add_argument("--restore-path", type=str, default="", help="Checkpoint path for Stage 2 fine-tuning.")
     parser.add_argument("--continue-path", type=str, default="", help="Run directory to resume interrupted training.")
+    parser.add_argument("--filter-speaker", type=str, default="", help="Optional: train/fine-tune on a single speaker ID only (e.g. '0' or '1').")
     args = parser.parse_args()
 
     try:
@@ -63,7 +64,7 @@ def main() -> None:
         from TTS.tts.configs.shared_configs import BaseDatasetConfig, CharactersConfig
         from TTS.tts.configs.vits_config import VitsConfig
         from TTS.tts.datasets import load_tts_samples
-        from TTS.tts.models.vits import Vits
+        from TTS.tts.models.vits import Vits, VitsArgs
         try:
             from TTS.tts.models.vits import VitsAudioConfig as AudioConfigCls
         except ImportError:
@@ -87,7 +88,7 @@ def main() -> None:
     if not train_meta.exists():
         raise FileNotFoundError(f"metadata_train.csv not found in {args.dataset_dir}")
 
-    num_speakers = count_speakers(train_meta)
+    num_speakers = 1 if args.filter_speaker else count_speakers(train_meta)
     use_multi_speaker = num_speakers > 1
 
     # Exact canonical Meitei Mayek vocabulary locked to Phase 1 validator
@@ -111,6 +112,11 @@ def main() -> None:
         mel_fmax=None,
     )
 
+    model_args = VitsArgs(
+        use_speaker_embedding=use_multi_speaker,
+        num_speakers=num_speakers if use_multi_speaker else 0,
+    )
+
     characters_config = CharactersConfig(
         characters_class="TTS.tts.utils.text.characters.Graphemes",
         pad="<PAD>",
@@ -125,6 +131,7 @@ def main() -> None:
 
     config = VitsConfig(
         audio=audio_config,
+        model_args=model_args,
         run_name="manipuri_vits_meitei",
         batch_size=args.batch_size,
         eval_batch_size=args.eval_batch_size,
@@ -142,6 +149,7 @@ def main() -> None:
         use_phonemes=False,
         characters=characters_config,
         use_speaker_embedding=use_multi_speaker,
+        num_speakers=num_speakers if use_multi_speaker else 0,
         output_path=str(args.output_dir),
         datasets=[dataset_config],
     )
@@ -172,11 +180,22 @@ def main() -> None:
             formatter=meitei_formatter,
         )
 
+    if args.filter_speaker:
+        train_samples = [s for s in train_samples if s["speaker_name"] == args.filter_speaker]
+        eval_samples = [s for s in eval_samples if s["speaker_name"] == args.filter_speaker]
+        print(f"Filtered to speaker '{args.filter_speaker}': {len(train_samples)} train / {len(eval_samples)} val")
+
     speaker_manager = None
     if use_multi_speaker:
+        args.output_dir.mkdir(parents=True, exist_ok=True)
+        speakers_file = str(args.output_dir / "speakers.json")
         speaker_manager = SpeakerManager()
         speaker_manager.set_ids_from_data(train_samples + eval_samples, parse_key="speaker_name")
+        speaker_manager.save_ids_to_file(speakers_file)
         config.num_speakers = speaker_manager.num_speakers
+        config.model_args.num_speakers = speaker_manager.num_speakers
+        config.speakers_file = speakers_file
+        config.model_args.speakers_file = speakers_file
 
     model = Vits(config, ap, tokenizer, speaker_manager=speaker_manager)
 
