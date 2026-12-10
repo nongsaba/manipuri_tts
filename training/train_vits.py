@@ -148,7 +148,6 @@ def main() -> None:
         use_phonemes=False,
         characters=characters_config,
         use_speaker_embedding=use_multi_speaker,
-        num_speakers=num_speakers if use_multi_speaker else 0,
         output_path=str(args.output_dir),
         datasets=[dataset_config],
     )
