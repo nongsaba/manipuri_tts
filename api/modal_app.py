@@ -50,7 +50,10 @@ weights_vol = modal.Volume.from_name("manipuri-tts-weights", create_if_missing=T
 @modal.asgi_app()
 def fastapi_app():
     import os
+    import sys
 
+    if "/root" not in sys.path:
+        sys.path.insert(0, "/root")
     os.environ["MODEL_DIR"] = "/app/model"
     from api.server import app as web_app
 
