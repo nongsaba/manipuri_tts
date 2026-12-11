@@ -81,11 +81,25 @@ def _load_synthesizer():
         )
 
     use_cuda = torch.cuda.is_available()
-    synth = Synthesizer(
-        tts_checkpoint=str(model_path),
-        tts_config_path=str(config_path),
-        use_cuda=use_cuda,
-    )
+
+    # Allow loading lean inference checkpoints that have unused `disc.*` keys stripped
+    from TTS.tts.models.vits import Vits
+
+    orig_load = Vits.load_state_dict
+
+    def _non_strict_load(self, state_dict, strict=True, assign=False):
+        return orig_load(self, state_dict, strict=False, assign=assign)
+
+    Vits.load_state_dict = _non_strict_load
+    try:
+        synth = Synthesizer(
+            tts_checkpoint=str(model_path),
+            tts_config_path=str(config_path),
+            use_cuda=use_cuda,
+        )
+    finally:
+        Vits.load_state_dict = orig_load
+
     synth.tts_model.inference_noise_scale = DEFAULT_NOISE_SCALE
 
     # Warm-up pass so first user request has minimal latency
