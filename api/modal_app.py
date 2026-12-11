@@ -18,9 +18,9 @@ import modal
 _USE_GPU = os.getenv("MODAL_GPU", "0") == "1"
 
 _TORCH_INSTALL = (
-    "pip install --no-cache-dir torch torchaudio"
+    "pip install --no-cache-dir torch==2.6.0 torchaudio==2.6.0"
     if _USE_GPU
-    else "pip install --no-cache-dir torch torchaudio --index-url https://download.pytorch.org/whl/cpu"
+    else "pip install --no-cache-dir torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cpu"
 )
 
 image = (
@@ -28,7 +28,7 @@ image = (
     .apt_install("libsndfile1", "ffmpeg")
     .run_commands(
         _TORCH_INSTALL,
-        "pip install --no-cache-dir 'fastapi>=0.111.0' 'uvicorn[standard]>=0.30.0' 'coqui-tts[codec]>=0.25.0' soundfile",
+        "pip install --no-cache-dir 'fastapi>=0.111.0' 'uvicorn[standard]>=0.30.0' 'coqui-tts>=0.25.0' soundfile",
         "python -c 'import torch; from TTS.utils.synthesizer import Synthesizer; print(\"Verified torch:\", torch.__version__)'",
     )
     .add_local_python_source("manipuri_normalizer", "api")
