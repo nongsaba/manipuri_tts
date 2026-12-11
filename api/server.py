@@ -156,7 +156,8 @@ def synthesize(req: TTSRequest):
     if req.noise_scale is not None:
         synth.tts_model.inference_noise_scale = req.noise_scale
 
-    wav = synth.tts(text=norm_text, speaker_name=req.speaker)
+    tts_kwargs = {"speaker_name": req.speaker} if req.speaker else {}
+    wav = synth.tts(text=norm_text, **tts_kwargs)
     audio_bytes = _pcm16_to_wav_bytes(_float_to_pcm16(wav))
     return Response(content=audio_bytes, media_type="audio/wav")
 
@@ -174,9 +175,11 @@ def synthesize_stream(req: TTSRequest):
     if req.noise_scale is not None:
         synth.tts_model.inference_noise_scale = req.noise_scale
 
+    tts_kwargs = {"speaker_name": req.speaker} if req.speaker else {}
+
     def _audio_generator() -> Iterator[bytes]:
         for chunk in chunks:
-            wav = synth.tts(text=chunk, speaker_name=req.speaker)
+            wav = synth.tts(text=chunk, **tts_kwargs)
             yield _float_to_pcm16(wav)
 
     return StreamingResponse(
