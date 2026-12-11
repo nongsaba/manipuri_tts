@@ -15,17 +15,27 @@ Deploy:
 import os
 import modal
 
+_USE_GPU = os.getenv("MODAL_GPU", "0") == "1"
+
+_TORCH_PIP = (
+    ["torch", "torchaudio"]
+    if _USE_GPU
+    else ["torch", "torchaudio"]
+)
+
 image = (
     modal.Image.debian_slim(python_version="3.11")
     .apt_install("libsndfile1", "ffmpeg")
-    .pip_install("fastapi>=0.111.0", "uvicorn[standard]>=0.30.0", "coqui-tts>=0.25.0")
+    .pip_install(
+        *_TORCH_PIP,
+        extra_index_url=None if _USE_GPU else "https://download.pytorch.org/whl/cpu",
+    )
+    .pip_install("fastapi>=0.111.0", "uvicorn[standard]>=0.30.0", "coqui-tts>=0.25.0", "soundfile")
     .add_local_python_source("manipuri_normalizer", "api")
 )
 
 app = modal.App("manipuri-tts-api", image=image)
 weights_vol = modal.Volume.from_name("manipuri-tts-weights", create_if_missing=True)
-
-_USE_GPU = os.getenv("MODAL_GPU", "0") == "1"
 
 
 @app.function(
