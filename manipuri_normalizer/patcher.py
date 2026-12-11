@@ -9,9 +9,7 @@ from typing import Mapping
 
 def load_default_patches() -> dict[str, str]:
     """Load the bundled pronunciation/tone exception dictionary."""
-    data_file = resources.files("manipuri_normalizer.data").joinpath(
-        "pronunciation_patches.json"
-    )
+    data_file = Path(__file__).resolve().parent / "data" / "pronunciation_patches.json"
     return json.loads(data_file.read_text(encoding="utf-8"))
 
 

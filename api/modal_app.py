@@ -31,7 +31,8 @@ image = (
         "pip install --no-cache-dir 'fastapi>=0.111.0' 'uvicorn[standard]>=0.30.0' 'coqui-tts>=0.25.0' soundfile six",
         "python -c 'import torch; from TTS.utils.synthesizer import Synthesizer; print(\"Verified torch:\", torch.__version__)'",
     )
-    .add_local_python_source("manipuri_normalizer", "api")
+    .add_local_dir("manipuri_normalizer", remote_path="/root/manipuri_normalizer")
+    .add_local_dir("api", remote_path="/root/api")
 )
 
 app = modal.App("manipuri-tts-api", image=image)

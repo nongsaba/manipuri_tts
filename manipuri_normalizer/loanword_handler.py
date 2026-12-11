@@ -13,9 +13,7 @@ _LATIN_WORD_RE = re.compile(r"\b[A-Za-z]+\b")
 
 def load_default_loanwords() -> dict[str, str]:
     """Load the bundled English/borrowed word -> Meitei Mayek lexicon."""
-    data_file = resources.files("manipuri_normalizer.data").joinpath(
-        "loanwords.json"
-    )
+    data_file = Path(__file__).resolve().parent / "data" / "loanwords.json"
     return json.loads(data_file.read_text(encoding="utf-8"))
 
 
