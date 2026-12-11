@@ -12,6 +12,7 @@ Deploy:
     modal deploy api/modal_app.py
 """
 
+import os
 import modal
 
 image = (
@@ -24,9 +25,13 @@ image = (
 app = modal.App("manipuri-tts-api", image=image)
 weights_vol = modal.Volume.from_name("manipuri-tts-weights", create_if_missing=True)
 
+_USE_GPU = os.getenv("MODAL_GPU", "0") == "1"
+
 
 @app.function(
-    gpu="T4",
+    gpu="T4" if _USE_GPU else None,
+    cpu=4.0,
+    memory=4096,
     volumes={"/app/model": weights_vol},
     secrets=[modal.Secret.from_name("manipuri-tts-secret")],
     scaledown_window=300,
