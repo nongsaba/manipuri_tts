@@ -129,6 +129,7 @@ class TTSRequest(BaseModel):
 def health():
     return {
         "status": "ok",
+        "version": "0.1.2",
         "model_loaded": _state["synth"] is not None,
         "device": _state["device"],
         "sample_rate": SAMPLE_RATE,
