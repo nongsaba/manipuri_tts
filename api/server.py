@@ -22,6 +22,8 @@ MODEL_FILE = os.getenv("MODEL_FILE", "model_inference.pth")
 CONFIG_FILE = os.getenv("CONFIG_FILE", "config.json")
 API_KEY = os.getenv("API_KEY", "")
 DEFAULT_NOISE_SCALE = float(os.getenv("NOISE_SCALE", "0.45"))
+DEFAULT_NOISE_SCALE_W = float(os.getenv("NOISE_SCALE_W", "0.8"))
+DEFAULT_LENGTH_SCALE = float(os.getenv("LENGTH_SCALE", "0.92"))
 SAMPLE_RATE = 22050
 
 _SENTENCE_SPLIT_RE = re.compile(r"(?<=[.?!,])\s+")
@@ -101,6 +103,8 @@ def _load_synthesizer():
         Vits.load_state_dict = orig_load
 
     synth.tts_model.inference_noise_scale = DEFAULT_NOISE_SCALE
+    synth.tts_model.inference_noise_scale_dp = DEFAULT_NOISE_SCALE_W
+    synth.tts_model.length_scale = DEFAULT_LENGTH_SCALE
 
     # Warm-up pass so first user request has minimal latency
     _ = synth.tts(text="ꯈꯨꯔꯨꯝꯖꯔꯤ.")
@@ -123,6 +127,8 @@ class TTSRequest(BaseModel):
     speaker: str | None = None
     romanized: bool = False
     noise_scale: float | None = Field(default=None, ge=0.1, le=1.0)
+    noise_scale_w: float | None = Field(default=None, ge=0.1, le=1.5)
+    length_scale: float | None = Field(default=None, ge=0.6, le=1.5)
 
 
 @app.get("/health")
@@ -154,8 +160,15 @@ def synthesize(req: TTSRequest):
         raise HTTPException(status_code=503, detail="Model not loaded.")
 
     norm_text = _prepare_text(req)
-    if req.noise_scale is not None:
-        synth.tts_model.inference_noise_scale = req.noise_scale
+    synth.tts_model.inference_noise_scale = (
+        req.noise_scale if req.noise_scale is not None else DEFAULT_NOISE_SCALE
+    )
+    synth.tts_model.inference_noise_scale_dp = (
+        req.noise_scale_w if req.noise_scale_w is not None else DEFAULT_NOISE_SCALE_W
+    )
+    synth.tts_model.length_scale = (
+        req.length_scale if req.length_scale is not None else DEFAULT_LENGTH_SCALE
+    )
 
     tts_kwargs = {"speaker_name": req.speaker} if req.speaker else {}
     wav = synth.tts(text=norm_text, **tts_kwargs)
@@ -173,8 +186,15 @@ def synthesize_stream(req: TTSRequest):
     norm_text = _prepare_text(req)
     chunks = _chunk_text(norm_text)
 
-    if req.noise_scale is not None:
-        synth.tts_model.inference_noise_scale = req.noise_scale
+    synth.tts_model.inference_noise_scale = (
+        req.noise_scale if req.noise_scale is not None else DEFAULT_NOISE_SCALE
+    )
+    synth.tts_model.inference_noise_scale_dp = (
+        req.noise_scale_w if req.noise_scale_w is not None else DEFAULT_NOISE_SCALE_W
+    )
+    synth.tts_model.length_scale = (
+        req.length_scale if req.length_scale is not None else DEFAULT_LENGTH_SCALE
+    )
 
     tts_kwargs = {"speaker_name": req.speaker} if req.speaker else {}
 
