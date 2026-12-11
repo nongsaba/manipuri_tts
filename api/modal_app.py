@@ -28,7 +28,7 @@ image = (
     .apt_install("libsndfile1", "ffmpeg")
     .run_commands(
         _TORCH_INSTALL,
-        "pip install --no-cache-dir 'fastapi>=0.111.0' 'uvicorn[standard]>=0.30.0' 'coqui-tts>=0.25.0' soundfile",
+        "pip install --no-cache-dir 'fastapi>=0.111.0' 'uvicorn[standard]>=0.30.0' 'coqui-tts>=0.25.0' soundfile six",
         "python -c 'import torch; from TTS.utils.synthesizer import Synthesizer; print(\"Verified torch:\", torch.__version__)'",
     )
     .add_local_python_source("manipuri_normalizer", "api")
